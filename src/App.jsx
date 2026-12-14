@@ -13,6 +13,15 @@ import "./index.css";
 
 const BASE = import.meta.env.BASE_URL;
 
+// أغنية ورقة الرسالة (برا الكومبوننت عشان متضيعش ومتفضلش شغالة بالغلط)
+let introSong = null;
+function stopIntroSong() {
+  if (!introSong) return;
+  introSong.pause();
+  introSong.currentTime = 0;
+  introSong = null;
+}
+
 /* ===== غيّر القيمتين دول بس ===== */
 const PASSWORD = "22-11-2022"; // الباسوورد (غيّره للي العميل عايزه)
 const HINT = "Hint: 😉اول مره اتكلمنا كانت امتي"; // سيبه "" لو مش عايز تلميح
@@ -641,7 +650,6 @@ export default function App() {
   const [lockShake, setLockShake] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [messageLeaving, setMessageLeaving] = useState(false);
-  const introSongRef = useRef(null);
 const [visibleLine, setVisibleLine] = useState(-1);
   const [activeStation, setActiveStation] = useState(-1);
   const [heardStations, setHeardStations] = useState([]);
@@ -695,19 +703,10 @@ useEffect(() => {
     };
   }, [stage]);
 
-  function stopIntroSong() {
-    const song = introSongRef.current;
-    if (!song) return;
-    introSongRef.current = null;
-    const fade = setInterval(() => {
-      if (song.volume > 0.08) {
-        song.volume = Math.max(0, song.volume - 0.08);
-      } else {
-        clearInterval(fade);
-        song.pause();
-      }
-    }, 40);
-  }
+  // أي مرحلة غير الباسوورد والرسالة: الأغنية لازم تكون واقفة
+  useEffect(() => {
+    if (stage !== "lock" && stage !== "message") stopIntroSong();
+  }, [stage]);
 
   function continueFromMessage() {
     if (messageLeaving) return;
@@ -724,11 +723,12 @@ useEffect(() => {
       setLockError("");
       setUnlocking(true);
 
+      stopIntroSong();
       const song = new Audio(`${BASE}assets/${INTRO_SONG}`);
       song.loop = true;
       song.volume = 0.85;
       song.play().catch(() => {});
-      introSongRef.current = song;
+      introSong = song;
 
       setTimeout(() => setStage("message"), 450);
     } else {
