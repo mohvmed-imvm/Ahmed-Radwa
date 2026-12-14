@@ -63,7 +63,8 @@ const TRANSLATED_DIR = "rtl"; // اتجاه الترجمة
 
 const TRANSLATE_TEXT = "ترجم"; // كلمة زرار الترجمة
 const BACK_TEXT = "English"; // كلمة الزرار اللي بيرجّع للرسالة الأصلية
-const CONTINUE_TEXT = "كمل"; // كلمة الزرار اللي بيكمل للراديو // كلمة الزرار اللي بيظهر بعد ما الرسالة تخلص
+const CONTINUE_TEXT = "كمل"; // كلمة الزرار اللي بيكمل للراديو
+const INTRO_SONG = "intro-song.mp3"; // أغنية ورقة الرسالة (حطها في public/assets)
 /* ================================ */
 
 // بيحوّل الأرقام العربي (٠١٢٣) لإنجليزي عشان الباسوورد يشتغل من أي كيبورد
@@ -127,14 +128,14 @@ function MessagePaper({ lines, translated, leaving, onContinue }) {
     if (done) return;
 
     if (charCount < lines[lineIndex].length) {
-      const timer = setTimeout(() => setCharCount((c) => c + 1), 45);
+      const timer = setTimeout(() => setCharCount((c) => c + 1), 20);
       return () => clearTimeout(timer);
     }
 
     const timer = setTimeout(() => {
       setLineIndex((i) => i + 1);
       setCharCount(0);
-    }, 550);
+    }, 300);
     return () => clearTimeout(timer);
   }, [lineIndex, charCount, done, lines]);
 
@@ -640,6 +641,7 @@ export default function App() {
   const [lockShake, setLockShake] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [messageLeaving, setMessageLeaving] = useState(false);
+  const introSongRef = useRef(null);
 const [visibleLine, setVisibleLine] = useState(-1);
   const [activeStation, setActiveStation] = useState(-1);
   const [heardStations, setHeardStations] = useState([]);
@@ -693,8 +695,23 @@ useEffect(() => {
     };
   }, [stage]);
 
+  function stopIntroSong() {
+    const song = introSongRef.current;
+    if (!song) return;
+    introSongRef.current = null;
+    const fade = setInterval(() => {
+      if (song.volume > 0.08) {
+        song.volume = Math.max(0, song.volume - 0.08);
+      } else {
+        clearInterval(fade);
+        song.pause();
+      }
+    }, 40);
+  }
+
   function continueFromMessage() {
     if (messageLeaving) return;
+    stopIntroSong();
     setMessageLeaving(true);
     setTimeout(() => setStage("intro"), 650);
   }
@@ -706,6 +723,13 @@ useEffect(() => {
     if (normalizeDigits(passInput) === normalizeDigits(PASSWORD)) {
       setLockError("");
       setUnlocking(true);
+
+      const song = new Audio(`${BASE}assets/${INTRO_SONG}`);
+      song.loop = true;
+      song.volume = 0.85;
+      song.play().catch(() => {});
+      introSongRef.current = song;
+
       setTimeout(() => setStage("message"), 450);
     } else {
       setLockError("انت نسيت اول مره اتكلمنا كانت امتي ولا ايه🤨");
